@@ -26,11 +26,11 @@ export function WordDrawer({ word, progress, onClose }: WordDrawerProps) {
       onClick={onClose}
     >
       <div
-        className="animate-slide-up w-full max-w-md rounded-t-3xl bg-white p-5 pb-8 shadow-2xl dark:bg-obsidian-card"
-        style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 1.5rem)' }}
+        className="animate-slide-up w-full max-w-md rounded-t-3xl bg-white p-4 pb-6 shadow-2xl dark:bg-obsidian-card"
+        style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 1rem)' }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700" />
 
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -74,7 +74,7 @@ export function WordDrawer({ word, progress, onClose }: WordDrawerProps) {
           </div>
         </div>
 
-        <div className="mt-5 space-y-4">
+        <div className="mt-3.5 space-y-3">
           <div>
             <div className="text-[11px] font-bold uppercase tracking-wider text-muted dark:text-zinc-400">
               Meaning

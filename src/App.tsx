@@ -301,7 +301,7 @@ export function App() {
   }
 
   return (
-    <div className="mx-auto min-h-[100dvh] max-w-md px-4 pt-3 safe-top">
+    <div className="mx-auto min-h-[100dvh] max-w-md px-3.5 pt-2 safe-top">
       {!isOnline && (
         <div className="mb-3 flex items-center justify-center gap-1.5 rounded-full bg-zinc-800 px-3 py-1.5 text-[11px] font-bold text-white dark:bg-zinc-200 dark:text-obsidian">
           <WifiOff className="h-3.5 w-3.5" />
@@ -362,7 +362,7 @@ export function App() {
         aria-label="Primary navigation"
         className="fixed bottom-0 left-0 right-0 z-30 border-t border-zinc-200/80 bg-white/92 backdrop-blur-md safe-bottom dark:border-zinc-800 dark:bg-obsidian-card/92"
       >
-        <div className="mx-auto grid max-w-md grid-cols-4 px-2 pt-1.5">
+        <div className="mx-auto grid max-w-md grid-cols-4 px-2 pt-1">
           {(
             [
               ['train', 'Train', Flame],
@@ -377,14 +377,14 @@ export function App() {
                 key={id}
                 type="button"
                 onClick={() => setTab(id)}
-                className={`flex flex-col items-center gap-0.5 rounded-2xl py-1.5 transition active:scale-95 ${
+                className={`flex flex-col items-center gap-0.5 rounded-xl py-1 transition active:scale-95 ${
                   active
                     ? 'text-lacquer-600 dark:text-lacquer-500'
                     : 'text-muted dark:text-zinc-500'
                 }`}
               >
-                <Icon className={`h-5 w-5 ${active ? 'stroke-[2.5]' : ''}`} />
-                <span className="text-[10px] font-bold">{label}</span>
+                <Icon className={`h-4.5 w-4.5 ${active ? 'stroke-[2.5]' : ''}`} />
+                <span className="text-[10px] font-bold leading-none">{label}</span>
               </button>
             );
           })}

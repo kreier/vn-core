@@ -51,19 +51,19 @@ export function WordsTab({ words, progressMap, onSelectWord }: WordsTabProps) {
   const visible = filtered.slice(0, limit);
 
   return (
-    <div className="space-y-3.5 pb-nav">
+    <div className="space-y-2.5 pb-nav">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink dark:text-white">
+        <h1 className="text-xl font-extrabold leading-tight tracking-tight text-ink dark:text-white">
           Word Bank
         </h1>
-        <p className="text-xs font-medium text-muted dark:text-zinc-400">
+        <p className="text-[11px] font-medium text-muted dark:text-zinc-400">
           {filtered.length.toLocaleString()} of 5,000 words · search with or without diacritics
         </p>
       </div>
 
       {/* Search bar */}
       <div className="relative">
-        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted dark:text-zinc-400" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted dark:text-zinc-400" />
         <input
           type="text"
           value={query}
@@ -72,14 +72,14 @@ export function WordsTab({ words, progressMap, onSelectWord }: WordsTabProps) {
             setLimit(PAGE_SIZE);
           }}
           placeholder="Search Vietnamese or English…"
-          className="h-12 w-full rounded-2xl border border-zinc-200/90 bg-white pl-10 pr-10 text-sm font-medium text-ink shadow-xs outline-none focus:border-lacquer-500 dark:border-zinc-800 dark:bg-obsidian-card dark:text-white"
+          className="h-10 w-full rounded-xl border border-zinc-200/90 bg-white pl-9 pr-9 text-sm font-medium text-ink shadow-xs outline-none focus:border-lacquer-500 dark:border-zinc-800 dark:bg-obsidian-card dark:text-white"
         />
         {query && (
           <button
             type="button"
             onClick={() => setQuery('')}
             aria-label="Clear search"
-            className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
+            className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -147,11 +147,11 @@ export function WordsTab({ words, progressMap, onSelectWord }: WordsTabProps) {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') onSelectWord(w);
                 }}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-white p-3.5 shadow-xs transition active:scale-[0.99] dark:border-zinc-800 dark:bg-obsidian-card"
+                className="flex items-center justify-between gap-2.5 rounded-2xl border border-zinc-200/80 bg-white px-3 py-2.5 shadow-xs transition active:scale-[0.99] dark:border-zinc-800 dark:bg-obsidian-card"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-2">
-                    <span className="truncate text-lg font-extrabold text-ink dark:text-white">
+                    <span className="truncate text-base font-extrabold text-ink dark:text-white">
                       {w.w}
                     </span>
                     <span className="shrink-0 text-[10px] font-bold uppercase text-muted dark:text-zinc-500">

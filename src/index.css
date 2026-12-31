@@ -56,15 +56,15 @@
 }
 
 .safe-top {
-  padding-top: max(env(safe-area-inset-top), 0.75rem);
+  padding-top: max(env(safe-area-inset-top), 0.45rem);
 }
 
 .safe-bottom {
-  padding-bottom: max(env(safe-area-inset-bottom), 0.65rem);
+  padding-bottom: max(env(safe-area-inset-bottom), 0.45rem);
 }
 
 .pb-nav {
-  padding-bottom: calc(4.75rem + max(env(safe-area-inset-bottom), 0.5rem));
+  padding-bottom: calc(3.85rem + max(env(safe-area-inset-bottom), 0.35rem));
 }
 
 @keyframes pop-in {

@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react';
 import {
+  CheckCircle2,
   Database,
   Download,
-  Moon,
-  Sun,
   Monitor,
+  Moon,
+  Share2,
+  Sun,
   Trash2,
   Upload,
-  CheckCircle2,
 } from 'lucide-react';
 import type { UserMeta } from '../types';
 import { exportProgressBackup, importProgressBackup, type BackupPayload } from '../lib/db';
@@ -42,16 +43,72 @@ export function SettingsTab({
     setTimeout(() => setNotice(null), 3200);
   };
 
-  const handleExport = async () => {
+  const buildBackupFile = async () => {
     const data = await exportProgressBackup();
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const json = JSON.stringify(data, null, 2);
+    const filename = `vn-core-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    const blob = new Blob([json], { type: 'application/json' });
+    return { json, filename, blob };
+  };
+
+  const triggerDownload = (blob: Blob, filename: string) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `vn-core-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = filename;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadBackup = async () => {
+    const { blob, filename } = await buildBackupFile();
+    triggerDownload(blob, filename);
     showNotice('Backup downloaded to device.');
+  };
+
+  const handleShareBackup = async () => {
+    try {
+      const { blob, filename, json } = await buildBackupFile();
+      const file = new File([blob], filename, { type: 'application/json' });
+      const nav = navigator as Navigator & {
+        canShare?: (data: ShareData) => boolean;
+      };
+
+      if (typeof nav.share === 'function' && (!nav.canShare || nav.canShare({ files: [file] }))) {
+        await nav.share({
+          title: 'vn-core Progress Backup',
+          text: `My vn-core Vietnamese progress (${trackedCount} words tracked, ${meta.streakDays}-day streak).`,
+          files: [file],
+        });
+        showNotice('Backup shared.');
+        return;
+      }
+
+      // Fallback when browser supports share() for text only, or lacks Web Share API
+      if (typeof nav.share === 'function') {
+        await nav.share({
+          title: filename,
+          text: json,
+        });
+        showNotice('Backup shared.');
+        return;
+      }
+
+      triggerDownload(blob, filename);
+      showNotice('Share not supported here — backup downloaded instead.');
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return; // User cancelled share sheet
+      }
+      // Last-resort download fallback if sharing failed for any OS reason
+      try {
+        const { blob, filename } = await buildBackupFile();
+        triggerDownload(blob, filename);
+        showNotice('Could not open share sheet — backup downloaded instead.');
+      } catch {
+        showNotice('Could not export backup.');
+      }
+    }
   };
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -71,37 +128,37 @@ export function SettingsTab({
   };
 
   return (
-    <div className="space-y-4 pb-nav">
+    <div className="space-y-2.5 pb-nav">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink dark:text-white">
+        <h1 className="text-xl font-extrabold leading-tight tracking-tight text-ink dark:text-white">
           Settings
         </h1>
-        <p className="text-xs font-medium text-muted dark:text-zinc-400">
+        <p className="text-[11px] font-medium text-muted dark:text-zinc-400">
           Customize your training & offline storage
         </p>
       </div>
 
       {notice && (
-        <div className="animate-pop-in flex items-center gap-2 rounded-2xl border border-jade-200 bg-jade-50 px-4 py-3 text-xs font-bold text-jade-800 dark:border-jade-700/40 dark:bg-jade-900/30 dark:text-jade-200">
+        <div className="animate-pop-in flex items-center gap-2 rounded-2xl border border-jade-200 bg-jade-50 px-3.5 py-2.5 text-xs font-bold text-jade-800 dark:border-jade-700/40 dark:bg-jade-900/30 dark:text-jade-200">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           {notice}
         </div>
       )}
 
       {/* Goals & Session */}
-      <div className="space-y-4 rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-zinc-800 dark:bg-obsidian-card">
+      <div className="space-y-3 rounded-2xl border border-zinc-200/80 bg-white p-3.5 shadow-xs dark:border-zinc-800 dark:bg-obsidian-card">
         <div>
-          <div className="mb-2 flex items-center justify-between text-sm font-bold text-ink dark:text-white">
+          <div className="mb-1.5 flex items-center justify-between text-xs font-bold text-ink dark:text-white">
             <span>Daily Goal</span>
             <span className="text-lacquer-600 dark:text-lacquer-200">{meta.dailyGoal} words</span>
           </div>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-4 gap-1.5">
             {[10, 20, 30, 50].map((g) => (
               <button
                 key={g}
                 type="button"
                 onClick={() => onUpdateMeta({ dailyGoal: g })}
-                className={`h-10 rounded-xl text-xs font-extrabold transition ${
+                className={`h-9 rounded-xl text-xs font-extrabold transition ${
                   meta.dailyGoal === g
                     ? 'bg-lacquer-600 text-white'
                     : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
@@ -114,19 +171,19 @@ export function SettingsTab({
         </div>
 
         <div>
-          <div className="mb-2 flex items-center justify-between text-sm font-bold text-ink dark:text-white">
+          <div className="mb-1.5 flex items-center justify-between text-xs font-bold text-ink dark:text-white">
             <span>Session Length</span>
             <span className="text-lacquer-600 dark:text-lacquer-200">
               {meta.sessionLength} questions
             </span>
           </div>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-4 gap-1.5">
             {[5, 10, 15, 20].map((n) => (
               <button
                 key={n}
                 type="button"
                 onClick={() => onUpdateMeta({ sessionLength: n })}
-                className={`h-10 rounded-xl text-xs font-extrabold transition ${
+                className={`h-9 rounded-xl text-xs font-extrabold transition ${
                   meta.sessionLength === n
                     ? 'bg-lacquer-600 text-white'
                     : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
@@ -140,7 +197,7 @@ export function SettingsTab({
       </div>
 
       {/* Preferences */}
-      <div className="divide-y divide-zinc-100 rounded-3xl border border-zinc-200/80 bg-white px-5 shadow-xs dark:divide-zinc-800 dark:border-zinc-800 dark:bg-obsidian-card">
+      <div className="divide-y divide-zinc-100 rounded-2xl border border-zinc-200/80 bg-white px-3.5 shadow-xs dark:divide-zinc-800 dark:border-zinc-800 dark:bg-obsidian-card">
         <ToggleRow
           label="Auto-pronounce (TTS)"
           desc="Speak Vietnamese words using device speech"
@@ -159,9 +216,9 @@ export function SettingsTab({
           checked={meta.hapticsEnabled}
           onChange={(v) => onUpdateMeta({ hapticsEnabled: v })}
         />
-        <div className="py-4">
-          <div className="mb-2 text-sm font-bold text-ink dark:text-white">Appearance</div>
-          <div className="grid grid-cols-3 gap-2">
+        <div className="py-2.5">
+          <div className="mb-1.5 text-xs font-bold text-ink dark:text-white">Appearance</div>
+          <div className="grid grid-cols-3 gap-1.5">
             {(
               [
                 ['system', 'System', Monitor],
@@ -173,7 +230,7 @@ export function SettingsTab({
                 key={id}
                 type="button"
                 onClick={() => onUpdateMeta({ theme: id })}
-                className={`flex h-10 items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition ${
+                className={`flex h-9 items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition ${
                   meta.theme === id
                     ? 'bg-ink text-white dark:bg-white dark:text-obsidian'
                     : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
@@ -188,33 +245,43 @@ export function SettingsTab({
       </div>
 
       {/* Offline Database & Backup */}
-      <div className="space-y-3 rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-zinc-800 dark:bg-obsidian-card">
-        <div className="flex items-center gap-2.5">
-          <Database className="h-5 w-5 text-jade-600 dark:text-jade-400" />
+      <div className="space-y-2.5 rounded-2xl border border-zinc-200/80 bg-white p-3.5 shadow-xs dark:border-zinc-800 dark:bg-obsidian-card">
+        <div className="flex items-center gap-2">
+          <Database className="h-4.5 w-4.5 shrink-0 text-jade-600 dark:text-jade-400" />
           <div>
-            <div className="text-sm font-bold text-ink dark:text-white">Offline Database</div>
-            <div className="text-xs text-muted dark:text-zinc-400">
+            <div className="text-xs font-bold text-ink dark:text-white">Offline Database</div>
+            <div className="text-[11px] text-muted dark:text-zinc-400">
               {wordsCount.toLocaleString()} words cached · {trackedCount} tracked ·{' '}
-              {storagePersisted ? 'Persistent' : 'Standard'} · {isOnline ? 'Online' : 'Offline mode'}
+              {storagePersisted ? 'Persistent' : 'Standard'} · {isOnline ? 'Online' : 'Offline'}
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
+        {/* Share Backup (primary on mobile: Viber, WhatsApp, Files, etc.) */}
+        <button
+          type="button"
+          onClick={handleShareBackup}
+          className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-lacquer-600 text-xs font-extrabold text-white shadow-sm shadow-lacquer-600/20 active:scale-[0.98]"
+        >
+          <Share2 className="h-3.5 w-3.5" />
+          Share Backup (WhatsApp, Viber, Files…)
+        </button>
+
+        <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
-            onClick={handleExport}
-            className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-paper text-xs font-bold text-ink active:scale-95 dark:border-zinc-700 dark:bg-obsidian-elev dark:text-zinc-100"
+            onClick={handleDownloadBackup}
+            className="flex h-9.5 items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-paper text-xs font-bold text-ink active:scale-95 dark:border-zinc-700 dark:bg-obsidian-elev dark:text-zinc-100"
           >
-            <Download className="h-4 w-4" />
-            Export Backup
+            <Download className="h-3.5 w-3.5" />
+            Save File
           </button>
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-paper text-xs font-bold text-ink active:scale-95 dark:border-zinc-700 dark:bg-obsidian-elev dark:text-zinc-100"
+            className="flex h-9.5 items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-paper text-xs font-bold text-ink active:scale-95 dark:border-zinc-700 dark:bg-obsidian-elev dark:text-zinc-100"
           >
-            <Upload className="h-4 w-4" />
+            <Upload className="h-3.5 w-3.5" />
             Import Backup
           </button>
           <input
@@ -230,13 +297,13 @@ export function SettingsTab({
           <button
             type="button"
             onClick={() => setConfirmReset(true)}
-            className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-lacquer-600 hover:bg-lacquer-50 dark:text-lacquer-300 dark:hover:bg-lacquer-700/20"
+            className="flex h-8 w-full items-center justify-center gap-1.5 rounded-xl text-[11px] font-bold text-lacquer-600 hover:bg-lacquer-50 dark:text-lacquer-300 dark:hover:bg-lacquer-700/20"
           >
             <Trash2 className="h-3.5 w-3.5" />
             Reset All Local Progress
           </button>
         ) : (
-          <div className="flex items-center gap-2 rounded-xl bg-lacquer-50 p-2.5 dark:bg-lacquer-700/20">
+          <div className="flex items-center gap-2 rounded-xl bg-lacquer-50 p-2 dark:bg-lacquer-700/20">
             <span className="flex-1 text-xs font-bold text-lacquer-700 dark:text-lacquer-200">
               Clear all progress?
             </span>
@@ -263,14 +330,16 @@ export function SettingsTab({
       </div>
 
       {/* Attribution */}
-      <div className="rounded-2xl bg-zinc-100/80 p-4 text-[11px] leading-relaxed text-muted dark:bg-obsidian-card dark:text-zinc-400">
-        <div className="font-bold text-ink dark:text-zinc-200">Open Data Attribution</div>
-        <p className="mt-1">
-          Word frequencies & compound segmentation from{' '}
-          <span className="font-semibold">tabidots/vn-freqs</span> (Leipzig Corpora & OpenSubtitles).
-          Definitions, IPA & examples from <span className="font-semibold">Wiktionary / Kaikki.org</span>{' '}
-          (CC BY-SA 4.0). Additional example sentences from{' '}
-          <span className="font-semibold">Tatoeba / ManyThings.org</span> (CC BY 2.0 FR).
+      <div className="rounded-2xl bg-zinc-100/80 p-3 text-[10px] leading-snug text-muted dark:bg-obsidian-card dark:text-zinc-400">
+        <div className="font-bold text-ink dark:text-zinc-200">
+          vn-core v1.0.0 · Open Data Attribution
+        </div>
+        <p className="mt-0.5">
+          Frequencies from <span className="font-semibold">tabidots/vn-freqs</span> (Leipzig &
+          OpenSubtitles). Definitions & IPA from{' '}
+          <span className="font-semibold">Wiktionary / Kaikki.org</span> (CC BY-SA 4.0). Additional
+          sentences from <span className="font-semibold">Tatoeba / ManyThings.org</span> (CC BY 2.0
+          FR).
         </p>
       </div>
     </div>
@@ -289,22 +358,22 @@ function ToggleRow({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-4">
+    <div className="flex items-center justify-between gap-3 py-2.5">
       <div>
-        <div className="text-sm font-bold text-ink dark:text-white">{label}</div>
-        <div className="text-xs text-muted dark:text-zinc-400">{desc}</div>
+        <div className="text-xs font-bold text-ink dark:text-white">{label}</div>
+        <div className="text-[11px] leading-tight text-muted dark:text-zinc-400">{desc}</div>
       </div>
       <button
         type="button"
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`relative h-7 w-12 shrink-0 rounded-full transition ${
+        className={`relative h-6 w-11 shrink-0 rounded-full transition ${
           checked ? 'bg-lacquer-600' : 'bg-zinc-300 dark:bg-zinc-700'
         }`}
       >
         <span
-          className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${
+          className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
             checked ? 'translate-x-5.5' : 'translate-x-0.5'
           }`}
         />
