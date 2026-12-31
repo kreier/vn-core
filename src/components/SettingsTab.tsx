@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Database,
@@ -35,23 +35,45 @@ export function SettingsTab({
   onResetProgress,
 }: SettingsTabProps) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const backupCacheRef = useRef<{ json: string; dateStamp: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
   const showNotice = (msg: string) => {
     setNotice(msg);
-    setTimeout(() => setNotice(null), 3200);
+    setTimeout(() => setNotice(null), 3600);
   };
+
+  // Pre-build backup JSON in the background so Share runs synchronously
+  // inside the tap gesture (preserving transient user activation on Android Chrome).
+  useEffect(() => {
+    let active = true;
+    exportProgressBackup()
+      .then((data) => {
+        if (!active) return;
+        backupCacheRef.current = {
+          json: JSON.stringify(data, null, 2),
+          dateStamp: new Date().toISOString().slice(0, 10),
+        };
+      })
+      .catch(() => {
+        // Fallback will fetch on demand if needed
+      });
+    return () => {
+      active = false;
+    };
+  }, [meta, trackedCount]);
 
   const buildBackupFile = async () => {
     const data = await exportProgressBackup();
     const json = JSON.stringify(data, null, 2);
-    const filename = `vn-core-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    const blob = new Blob([json], { type: 'application/json' });
-    return { json, filename, blob };
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    backupCacheRef.current = { json, dateStamp };
+    return { json, dateStamp };
   };
 
-  const triggerDownload = (blob: Blob, filename: string) => {
+  const triggerDownload = (json: string, filename: string) => {
+    const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -61,54 +83,61 @@ export function SettingsTab({
   };
 
   const handleDownloadBackup = async () => {
-    const { blob, filename } = await buildBackupFile();
-    triggerDownload(blob, filename);
-    showNotice('Backup downloaded to device.');
+    const { json, dateStamp } = await buildBackupFile();
+    triggerDownload(json, `vn-core-backup-${dateStamp}.json`);
+    showNotice('Backup saved as .json file.');
   };
 
-  const handleShareBackup = async () => {
-    try {
-      const { blob, filename, json } = await buildBackupFile();
-      const file = new File([blob], filename, { type: 'application/json' });
-      const nav = navigator as Navigator & {
-        canShare?: (data: ShareData) => boolean;
-      };
-
-      if (typeof nav.share === 'function' && (!nav.canShare || nav.canShare({ files: [file] }))) {
-        await nav.share({
-          title: 'vn-core Progress Backup',
-          text: `My vn-core Vietnamese progress (${trackedCount} words tracked, ${meta.streakDays}-day streak).`,
-          files: [file],
-        });
-        showNotice('Backup shared.');
-        return;
-      }
-
-      // Fallback when browser supports share() for text only, or lacks Web Share API
-      if (typeof nav.share === 'function') {
-        await nav.share({
-          title: filename,
-          text: json,
-        });
-        showNotice('Backup shared.');
-        return;
-      }
-
-      triggerDownload(blob, filename);
-      showNotice('Share not supported here — backup downloaded instead.');
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') {
-        return; // User cancelled share sheet
-      }
-      // Last-resort download fallback if sharing failed for any OS reason
-      try {
-        const { blob, filename } = await buildBackupFile();
-        triggerDownload(blob, filename);
-        showNotice('Could not open share sheet — backup downloaded instead.');
-      } catch {
-        showNotice('Could not export backup.');
-      }
+  const handleShareBackup = () => {
+    const cached = backupCacheRef.current;
+    if (!cached) {
+      // Cache still loading (rare); build and download once ready
+      buildBackupFile()
+        .then(({ json, dateStamp }) => {
+          triggerDownload(json, `vn-core-backup-${dateStamp}.json`);
+          showNotice('Backup prepared & saved — tap Share again anytime.');
+        })
+        .catch(() => showNotice('Could not export backup.'));
+      return;
     }
+
+    const nav = navigator as Navigator & {
+      canShare?: (data: ShareData) => boolean;
+    };
+
+    // Chrome on Android blocks application/json (.json) in Web Share API file sharing.
+    // Sharing as text/plain (.txt) opens the native Android/One UI Share Sheet
+    // (Quick Share, Zalo, Viber, WhatsApp, Gmail, Telegram, Drive, etc.).
+    const shareFilename = `vn-core-backup-${cached.dateStamp}.txt`;
+    const shareFile = new File([cached.json], shareFilename, { type: 'text/plain' });
+
+    if (typeof nav.share !== 'function') {
+      triggerDownload(cached.json, `vn-core-backup-${cached.dateStamp}.json`);
+      showNotice('Web Share unavailable in this browser — saved .json instead.');
+      return;
+    }
+
+    const canShareFile = typeof nav.canShare === 'function' ? nav.canShare({ files: [shareFile] }) : false;
+
+    const sharePromise = canShareFile
+      ? nav.share({
+          title: 'vn-core backup',
+          files: [shareFile],
+        })
+      : nav.share({
+          title: 'vn-core backup',
+          text: cached.json,
+        });
+
+    sharePromise
+      .then(() => showNotice('Backup shared.'))
+      .catch((err) => {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return; // User dismissed the share sheet
+        }
+        triggerDownload(cached.json, `vn-core-backup-${cached.dateStamp}.json`);
+        showNotice('Share sheet unavailable — saved .json instead.');
+      });
   };
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -287,7 +316,7 @@ export function SettingsTab({
           <input
             ref={fileRef}
             type="file"
-            accept="application/json"
+            accept=".json,.txt,application/json,text/plain"
             onChange={handleImport}
             className="hidden"
           />
