@@ -1,0 +1,145 @@
+@import "@fontsource/be-vietnam-pro/400.css";
+@import "@fontsource/be-vietnam-pro/500.css";
+@import "@fontsource/be-vietnam-pro/600.css";
+@import "@fontsource/be-vietnam-pro/700.css";
+@import "@fontsource/be-vietnam-pro/800.css";
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --color-lacquer-50: #fdf3f1;
+  --color-lacquer-100: #fbe4df;
+  --color-lacquer-200: #f7cbc2;
+  --color-lacquer-500: #d94b38;
+  --color-lacquer-600: #c83e2b;
+  --color-lacquer-700: #a82a1e;
+  --color-jade-50: #ecfbf5;
+  --color-jade-100: #d1f5e6;
+  --color-jade-500: #10a375;
+  --color-jade-600: #0f8a65;
+  --color-jade-700: #0c6e51;
+  --color-paper: #faf8f5;
+  --color-surface: #ffffff;
+  --color-ink: #1a1816;
+  --color-muted: #6c655d;
+  --color-obsidian: #111315;
+  --color-obsidian-card: #1a1d21;
+  --color-obsidian-elev: #23272d;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  .dark body {
+    background-color: var(--color-obsidian);
+    color: #f4f2ef;
+  }
+
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+}
+
+.safe-top {
+  padding-top: max(env(safe-area-inset-top), 0.75rem);
+}
+
+.safe-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.65rem);
+}
+
+.pb-nav {
+  padding-bottom: calc(4.75rem + max(env(safe-area-inset-bottom), 0.5rem));
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes slide-up {
+  0% {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shake-soft {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-5px);
+  }
+  40%,
+  80% {
+    transform: translateX(5px);
+  }
+}
+
+@keyframes pulse-xp {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.9);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-18px) scale(1);
+  }
+}
+
+.animate-pop-in {
+  animation: pop-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-slide-up {
+  animation: slide-up 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-shake {
+  animation: shake-soft 300ms ease-in-out;
+}
+
+.animate-xp {
+  animation: pulse-xp 900ms ease-out forwards;
+}
+
+/* Hide scrollbars cleanly for horizontal pill strips on mobile */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
